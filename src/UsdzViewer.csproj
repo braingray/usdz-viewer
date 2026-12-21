@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>UsdzViewer</RootNamespace>
+    <AssemblyName>USDZ Viewer</AssemblyName>
+    <Product>USDZ Viewer</Product>
+    <Version>1.1.0</Version>
+    <Description>A local 3D viewer for USDZ files</Description>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>../assets/viewer.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Smoke" />
+    <ViewerSource Include="../viewer/*.js" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <EmbeddedResource Include="../viewer/index.html;../viewer/viewer.css;../assets/Studio Camera.usdz;../THIRD-PARTY-NOTICES.txt;$(BaseIntermediateOutputPath)bundle.js">
+      <LogicalName>%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Target Name="BundleViewer" BeforeTargets="PrepareForBuild"
+          Inputs="@(ViewerSource);../tools/build.mjs;../package-lock.json"
+          Outputs="$(BaseIntermediateOutputPath)bundle.js">
+    <Exec WorkingDirectory=".." Command="node tools/build.mjs" />
+  </Target>
+</Project>

@@ -1,0 +1,66 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="USDZ Viewer" Manufacturer="USDZ Viewer" Language="1033"
+           Version="!(bind.fileVersion.ViewerExe)" Scope="perUser" InstallerVersion="500"
+           UpgradeCode="9FCFA4BD-C423-459A-AD0A-B2306C9BE337">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of USDZ Viewer is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="none" />
+    <Icon Id="ViewerIcon.ico" SourceFile="assets\viewer.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ViewerIcon.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="CURRENT_USDZ_TYPE">
+      <RegistrySearch Id="ExistingType" Root="HKCR" Key=".usdz" Type="raw" />
+    </Property>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramFiles" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="USDZ Viewer">
+          <Component Id="Viewer" Guid="EBB9024C-46CA-4207-8052-3E8C48EB03F0">
+            <File Id="ViewerExe" Source="dist\USDZ Viewer.exe" />
+            <RegistryValue Root="HKCU" Key="Software\USDZ Viewer" Name="InstallPath"
+                           Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+            <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="USDZ Viewer"
+                      Description="Open and inspect USDZ models" Target="[#ViewerExe]"
+                      WorkingDirectory="INSTALLFOLDER" Icon="ViewerIcon.ico" />
+            <RemoveFolder Id="RemoveViewerDirectory" Directory="INSTALLFOLDER" On="uninstall" />
+
+            <RegistryKey Root="HKCU" Key="Software\Classes\USDZViewer.Model">
+              <RegistryValue Type="string" Value="USDZ 3D Model" />
+              <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[#ViewerExe]&quot;,0" />
+              <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[#ViewerExe]&quot; &quot;%1&quot;" />
+              <RegistryValue Key="Application" Name="ApplicationName" Type="string" Value="USDZ Viewer" />
+              <RegistryValue Key="Application" Name="ApplicationIcon" Type="string" Value="&quot;[#ViewerExe]&quot;,0" />
+            </RegistryKey>
+            <RegistryKey Root="HKCU" Key="Software\Classes\Applications\USDZ Viewer.exe">
+              <RegistryValue Name="FriendlyAppName" Type="string" Value="USDZ Viewer" />
+              <RegistryValue Key="SupportedTypes" Name=".usdz" Type="string" Value="" />
+              <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[#ViewerExe]&quot; &quot;%1&quot;" />
+            </RegistryKey>
+            <RegistryValue Root="HKCU" Key="Software\Classes\.usdz\OpenWithProgids"
+                           Name="USDZViewer.Model" Type="string" Value="" />
+            <RegistryValue Root="HKCU" Key="Software\RegisteredApplications" Name="USDZ Viewer"
+                           Type="string" Value="Software\USDZ Viewer\Capabilities" />
+            <RegistryKey Root="HKCU" Key="Software\USDZ Viewer\Capabilities">
+              <RegistryValue Name="ApplicationName" Type="string" Value="USDZ Viewer" />
+              <RegistryValue Name="ApplicationDescription" Type="string" Value="Open and inspect USDZ models locally." />
+              <RegistryValue Name="ApplicationIcon" Type="string" Value="&quot;[#ViewerExe]&quot;,0" />
+              <RegistryValue Key="FileAssociations" Name=".usdz" Type="string" Value="USDZViewer.Model" />
+            </RegistryKey>
+          </Component>
+
+          <!-- Supply the initial shell handler only when the type is unclaimed.
+               Windows keeps the user's Default Apps selection separately. -->
+          <Component Id="InitialAssociation" Guid="4D44D684-41CA-4CC6-915E-F6352E1C3579"
+                     Condition="NOT CURRENT_USDZ_TYPE OR CURRENT_USDZ_TYPE = &quot;USDZViewer.Model&quot;">
+            <RegistryValue Root="HKCU" Key="Software\Classes\.usdz" Type="string"
+                           Value="USDZViewer.Model" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Main" Title="USDZ Viewer">
+      <ComponentRef Id="Viewer" />
+      <ComponentRef Id="InitialAssociation" />
+    </Feature>
+  </Package>
+</Wix>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>USDZ Viewer</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script defer src="bundle.js"></script>
+</head>
+<body class="welcome">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="cube" viewBox="0 0 24 24">
+        <path d="m12 2 9 5v10l-9 5-9-5V7z"/>
+        <path d="m3 7 9 5 9-5M12 12v10"/>
+      </symbol>
+      <symbol id="folder" viewBox="0 0 24 24">
+        <path d="M3 18V5a1.5 1.5 0 0 1 1.5-1.5H10l2.5 3H19a1.5 1.5 0 0 1 1.5 1.5v1.5"/>
+        <path d="M3 18.5 4.9 11a1.8 1.8 0 0 1 1.8-1.4h14.1a1.2 1.2 0 0 1 1.2 1.5l-1.8 7.1a2.6 2.6 0 0 1-2.5 2H4.5A1.5 1.5 0 0 1 3 18.5Z"/>
+      </symbol>
+      <symbol id="question" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5"/><path d="M9.25 9a2.8 2.8 0 1 1 4 2.5c-.94.48-1.25.91-1.25 2M12 17h.01" />
+      </symbol>
+      <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+      <symbol id="frame" viewBox="0 0 24 24">
+        <path d="M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4m0 8v4a1 1 0 0 1-1 1h-4m-8 0H4a1 1 0 0 1-1-1v-4"/>
+        <rect x="8" y="8" width="8" height="8" rx="1.5"/>
+      </symbol>
+      <symbol id="floor" viewBox="0 0 24 24">
+        <path d="m12 4 10.5 8L12 20 1.5 12zM5 9.33l10.5 8M8.5 6.66l10.5 8M5 14.67l10.5-8M8.5 17.34l10.5-8"/>
+      </symbol>
+      <symbol id="rotate" viewBox="0 0 24 24">
+        <path d="M6.8 9.3C3.9 10.2 2 11.6 2 13.5 2 16.2 6.5 18 12 18s10-1.8 10-4.5c0-1.9-1.8-3.3-4.8-4.2M9 15l3 3-3 3"/>
+        <path d="M12 4v7"/>
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 3.5 20 12 6 20.5Z" fill="currentColor"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+      <symbol id="mouse" viewBox="0 0 20 24">
+        <rect x="3" y="1.5" width="14" height="21" rx="7"/><path d="M3 10h14M10 2v8"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <canvas id="viewport" aria-label="3D model. Drag to orbit, right-drag to pan, scroll to zoom."></canvas>
+
+  <header>
+    <div class="file">
+      <div class="file-icon"><svg><use href="#cube"/></svg></div>
+      <div class="details">
+        <div class="file-title">
+          <h1 id="filename"></h1>
+          <span id="sample" hidden>Sample</span>
+        </div>
+        <p id="metadata"></p>
+      </div>
+    </div>
+    <button type="button" id="open" class="primary" title="Open a USDZ file (Ctrl+O)">
+      <svg><use href="#folder"/></svg>Open file
+    </button>
+    <button type="button" id="help" aria-label="Help and shortcuts" title="Help and shortcuts (?)">
+      <svg><use href="#question"/></svg>
+    </button>
+  </header>
+
+  <aside id="problem" role="alert" hidden>
+    <div><strong>Couldn’t open file</strong><p id="reason"></p></div>
+    <button type="button" id="dismiss" aria-label="Dismiss message"><svg><use href="#close"/></svg></button>
+  </aside>
+
+  <main id="empty" hidden>
+    <svg class="empty-icon" viewBox="0 0 104 104" aria-hidden="true">
+      <path d="m52 21 29 16v33L52 86 23 70V37z" fill="#edf5ff"/>
+      <path d="m52 21 29 16-29 16-29-16z" fill="#dceaff"/>
+      <path d="m52 53 29-16v33L52 86z" fill="#c3d8ff"/>
+      <path d="m23 37 29 16v33M52 53l29-16"/>
+      <path d="M24 9h-9a6 6 0 0 0-6 6v9M80 9h9a6 6 0 0 1 6 6v9M9 80v9a6 6 0 0 0 6 6h9M80 95h9a6 6 0 0 0 6-6v-9" stroke="#aec9fa"/>
+    </svg>
+    <h2>Drop a USDZ file here</h2>
+    <button type="button" id="browse" class="primary" title="Open a USDZ file (Ctrl+O)">
+      <svg><use href="#folder"/></svg>Open file<kbd>Ctrl+O</kbd>
+    </button>
+  </main>
+
+  <div id="controls" hidden>
+    <div class="hints" aria-hidden="true">
+      <span><svg><use href="#mouse"/><path d="M10 2a7 7 0 0 0-7 7v1h7Z" fill="currentColor"/></svg>Orbit</span>
+      <span><svg><use href="#mouse"/><path d="M10 2a7 7 0 0 1 7 7v1h-7Z" fill="currentColor"/></svg>Pan</span>
+      <span><svg><use href="#mouse"/><path d="M10 5v3" stroke-width="3.3"/></svg>Zoom</span>
+    </div>
+    <div id="dock" role="group" aria-label="View controls">
+      <div class="selector">
+        <button type="button" id="mode" aria-expanded="false" aria-controls="modes" title="Display mode">
+          <span class="sphere material"></span><span id="mode-name">Material</span><svg><use href="#chevron"/></svg>
+        </button>
+        <div id="modes" role="group" aria-label="Display mode" hidden>
+          <button type="button" data-mode="material" aria-pressed="true"><span class="sphere material"></span>Material<svg><use href="#check"/></svg></button>
+          <button type="button" data-mode="clay" aria-pressed="false"><span class="sphere clay"></span>Clay<svg><use href="#check"/></svg></button>
+          <button type="button" data-mode="wireframe" aria-pressed="false"><span class="sphere wireframe"></span>Wireframe<svg><use href="#check"/></svg></button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <button type="button" id="fit" title="Reset view (F)" aria-label="Reset view"><svg><use href="#frame"/></svg></button>
+      <button type="button" id="grid" title="Floor grid (G)" aria-label="Floor grid" aria-pressed="true"><svg><use href="#floor"/></svg></button>
+      <button type="button" id="spin" title="Auto-rotate (R)" aria-label="Auto-rotate" aria-pressed="false"><svg><use href="#rotate"/></svg></button>
+      <button type="button" id="animate" title="Play animation" aria-label="Play animation" aria-pressed="false" hidden><svg><use href="#play"/></svg></button>
+      <div class="divider"></div>
+      <button type="button" id="fullscreen" title="Full screen (F11)" aria-label="Full screen" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+    </div>
+    <div id="axes" role="group" aria-label="Axis views">
+      <svg aria-hidden="true" viewBox="0 0 104 104">
+        <line class="axis-X" x1="52" y1="52"/>
+        <line class="axis-Y" x1="52" y1="52"/>
+        <line class="axis-Z" x1="52" y1="52"/>
+        <circle cx="52" cy="52" r="3.5"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="busy" role="status" hidden><span class="spinner"></span><span id="progress"></span></div>
+  <div id="drop" hidden><svg><use href="#cube"/></svg>Drop your USDZ file here</div>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-head">
+      <h2 id="guide-title">Viewer controls</h2>
+      <button type="button" id="done" aria-label="Close help" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    <p>Open a USDZ file or drag it onto the viewer. Your models stay on this computer.</p>
+    <dl>
+      <div><dt>Open file</dt><dd><kbd>Ctrl</kbd> <kbd>O</kbd></dd></div>
+      <div><dt>Orbit</dt><dd>Left drag</dd></div>
+      <div><dt>Pan</dt><dd>Right drag</dd></div>
+      <div><dt>Zoom</dt><dd>Scroll or pinch</dd></div>
+      <div><dt>Align view</dt><dd>Click an axis</dd></div>
+      <div><dt>Reset view</dt><dd><kbd>F</kbd></dd></div>
+      <div><dt>Floor grid</dt><dd><kbd>G</kbd></dd></div>
+      <div><dt>Auto-rotate</dt><dd><kbd>R</kbd></dd></div>
+      <div><dt>Full screen</dt><dd><kbd>F11</kbd></dd></div>
+    </dl>
+    <div class="dialog-head">
+      <button type="button" class="link sample-button"><svg><use href="#cube"/></svg>Open sample model</button>
+      <button type="button" id="licenses" class="link">Licenses</button>
+    </div>
+  </dialog>
+  <dialog id="notices" aria-labelledby="notices-title">
+    <div class="dialog-head">
+      <h2 id="notices-title">Third-party licenses</h2>
+      <button type="button" id="close-notices" aria-label="Close licenses" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    <pre></pre>
+  </dialog>
+</body>
+</html>
